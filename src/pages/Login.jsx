@@ -15,7 +15,13 @@ const Login = () => {
       await login(email, password);
       navigate('/');
     } catch (err) {
-      setError(err.message || 'Invalid credentials');
+      if (err.message.includes('Email not confirmed')) {
+        setError('Login failed: Email not confirmed. Please confirm the user in Supabase dashboard or disable email confirmation in Auth settings.');
+      } else if (err.message.includes('Invalid login credentials')) {
+        setError('Login failed: Invalid email or password.');
+      } else {
+        setError('Login error: ' + err.message);
+      }
     }
   };
 
