@@ -37,11 +37,6 @@ const Login = () => {
           </div>
           <button type="submit" className="mt-4 w-full" style={{ padding: '0.75rem' }}>Login</button>
         </form>
-        
-        <div className="mt-6 text-sm text-muted text-center flex flex-col gap-2">
-          <p>Demo Admin: admin@fixy.com / admin</p>
-          <p>Demo Employee: employee@fixy.com / employee</p>
-        </div>
       </div>
     </div>
   );
