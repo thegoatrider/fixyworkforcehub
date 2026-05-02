@@ -31,17 +31,17 @@ const EmployeeDashboard = () => {
     }
   });
 
-  const handleClockIn = () => {
-    clockIn(user.id);
+  const handleClockIn = async () => {
+    await clockIn(user.id);
   };
 
-  const handleClockOut = () => {
-    clockOut(user.id);
+  const handleClockOut = async () => {
+    await clockOut(user.id);
   };
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">Welcome back, {user.name}</h2>
+      <h2 className="text-2xl font-bold mb-6">Welcome back, {user.full_name || 'Employee'}</h2>
       
       <div className="grid-cards">
         <div className="card">

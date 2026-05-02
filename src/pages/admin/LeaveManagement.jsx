@@ -4,7 +4,7 @@ import { useData } from '../../context/DataContext';
 const LeaveManagement = () => {
   const { leaves, updateLeaveStatus, users } = useData();
 
-  const getEmpName = (id) => users.find(u => u.id === id)?.name || 'Unknown';
+  const getEmpName = (id) => users.find(u => u.id === id)?.full_name || 'Unknown';
 
   return (
     <div>

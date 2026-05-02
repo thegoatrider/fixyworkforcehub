@@ -1,22 +1,55 @@
 import React, { useState } from 'react';
 import { useData } from '../../context/DataContext';
+import { supabase } from '../../lib/supabase';
 
 const Employees = () => {
-  const { users, setUsers } = useData();
+  const { users, removeEmployee, updateEmployeeStatus } = useData();
   const [showAdd, setShowAdd] = useState(false);
   const [newEmp, setNewEmp] = useState({ name: '', email: '', password: '', hourly_rate: 20 });
+  const [msg, setMsg] = useState('');
 
   const employees = users.filter(u => u.role === 'employee');
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
-    setUsers([...users, { id: Date.now(), ...newEmp, role: 'employee', status: 'active' }]);
-    setNewEmp({ name: '', email: '', password: '', hourly_rate: 20 });
-    setShowAdd(false);
+    setMsg('Creating employee...');
+    try {
+      // In a real app, you'd use a service role or edge function to create users without signing out.
+      // For this implementation, we use the client signUp which works but might require verification.
+      const { data, error } = await supabase.auth.signUp({
+        email: newEmp.email,
+        password: newEmp.password,
+        options: {
+          data: {
+            full_name: newEmp.name,
+            role: 'employee',
+            hourly_rate: parseFloat(newEmp.hourly_rate)
+          }
+        }
+      });
+
+      if (error) throw error;
+      
+      setMsg('Employee created! Note: They might need to verify their email.');
+      setNewEmp({ name: '', email: '', password: '', hourly_rate: 20 });
+      setTimeout(() => {
+        setShowAdd(false);
+        setMsg('');
+      }, 3000);
+    } catch (err) {
+      setMsg('Error: ' + err.message);
+    }
   };
 
-  const toggleStatus = (id) => {
-    setUsers(users.map(u => u.id === id ? { ...u, status: u.status === 'active' ? 'suspended' : 'active' } : u));
+  const handleToggleStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    await updateEmployeeStatus(id, newStatus);
+  };
+
+  const handleRemove = async (id) => {
+    if (window.confirm('Are you sure you want to remove this employee? This will delete all their attendance and payroll records.')) {
+      await removeEmployee(id);
+    }
   };
 
   return (
@@ -46,8 +79,10 @@ const Employees = () => {
               <label className="text-sm font-semibold mb-1 block">Hourly Rate ($)</label>
               <input type="number" className="input" value={newEmp.hourly_rate} onChange={e => setNewEmp({...newEmp, hourly_rate: e.target.value})} required />
             </div>
-            <button type="submit" style={{ flex: '0 0 auto' }}>Save</button>
+            <button type="submit" style={{ flex: '0 0 auto' }}>Create</button>
           </form>
+          {msg && <p className="mt-4 text-sm font-semibold" style={{ color: 'var(--primary)' }}>{msg}</p>}
+          <p className="mt-2 text-xs text-muted">Note: By default, Supabase requires email confirmation. You can disable this in Supabase &rarr; Auth &rarr; Providers &rarr; Email.</p>
         </div>
       )}
 
@@ -64,23 +99,34 @@ const Employees = () => {
               </tr>
             </thead>
             <tbody>
-              {employees.map(emp => (
-                <tr key={emp.id}>
-                  <td className="font-semibold">{emp.name}</td>
-                  <td>{emp.email}</td>
-                  <td>${emp.hourly_rate}/hr</td>
-                  <td>
-                    <span className={`badge ${emp.status === 'active' ? 'success' : 'danger'}`}>
-                      {emp.status}
-                    </span>
-                  </td>
-                  <td>
-                    <button className="outline" onClick={() => toggleStatus(emp.id)} style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
-                      {emp.status === 'active' ? 'Suspend' : 'Activate'}
-                    </button>
-                  </td>
+              {employees.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="text-center py-8 text-muted">No employees found. Start by adding one.</td>
                 </tr>
-              ))}
+              ) : (
+                employees.map(emp => (
+                  <tr key={emp.id}>
+                    <td className="font-semibold">{emp.full_name}</td>
+                    <td>{emp.email}</td>
+                    <td>${emp.hourly_rate}/hr</td>
+                    <td>
+                      <span className={`badge ${emp.status === 'active' ? 'success' : 'danger'}`}>
+                        {emp.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="flex gap-2">
+                        <button className="outline" onClick={() => handleToggleStatus(emp.id, emp.status)} style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
+                          {emp.status === 'active' ? 'Suspend' : 'Activate'}
+                        </button>
+                        <button className="outline danger" onClick={() => handleRemove(emp.id)} style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+                          Remove
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

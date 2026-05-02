@@ -28,7 +28,7 @@ const Payroll = () => {
 
   const exportCSV = () => {
     const header = "Employee,Email,Hours,Rate,Total,Status\n";
-    const csv = payrollData.map(p => `${p.name},${p.email},${p.totalHours},${p.hourly_rate},${p.amount},${p.status}`).join('\n');
+    const csv = payrollData.map(p => `${p.full_name},${p.email},${p.totalHours},${p.hourly_rate},${p.amount},${p.status}`).join('\n');
     const blob = new Blob([header + csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -60,7 +60,7 @@ const Payroll = () => {
             <tbody>
               {payrollData.map(p => (
                 <tr key={p.id}>
-                  <td className="font-semibold">{p.name}</td>
+                  <td className="font-semibold">{p.full_name}</td>
                   <td>{p.totalHours}</td>
                   <td>${p.hourly_rate}</td>
                   <td className="font-bold" style={{ color: 'var(--text-main)' }}>${p.amount.toFixed(2)}</td>

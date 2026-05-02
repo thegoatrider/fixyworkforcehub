@@ -1,51 +1,62 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('fixyUser');
-    if (storedUser) setUser(JSON.parse(storedUser));
+    // Check active sessions and sets the user
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+        
+        setUser({ ...session.user, ...profile });
+      }
+      setLoading(false);
+    };
+
+    getSession();
+
+    // Listen for changes on auth state (logged in, signed out, etc.)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+        
+        setUser({ ...session.user, ...profile });
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const login = (email, password) => {
-    // try to get users from localStorage (stored by DataContext)
-    const storedUsers = JSON.parse(localStorage.getItem('fixyUsers'));
-    
-    if (storedUsers) {
-      const foundUser = storedUsers.find(u => u.email === email && u.password === password && u.status === 'active');
-      if (foundUser) {
-        setUser(foundUser);
-        localStorage.setItem('fixyUser', JSON.stringify(foundUser));
-        return true;
-      }
-    } else {
-      // Fallback
-      if (email === 'admin@fixy.com' && password === 'admin') {
-        const u = { id: 1, email, name: 'System Admin', role: 'admin' };
-        setUser(u);
-        localStorage.setItem('fixyUser', JSON.stringify(u));
-        return true;
-      } else if (email === 'employee@fixy.com' && password === 'employee') {
-        const u = { id: 2, email, name: 'John Doe', role: 'employee', hourly_rate: 20 };
-        setUser(u);
-        localStorage.setItem('fixyUser', JSON.stringify(u));
-        return true;
-      }
-    }
-    return false;
+  const login = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('fixyUser');
+  const logout = async () => {
+    await supabase.auth.signOut();
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
+      {!loading && children}
     </AuthContext.Provider>
   );
 };
